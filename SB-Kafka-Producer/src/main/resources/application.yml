@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: producer-app
+  kafka:
+    # Points to the server, in this case on the local host
+    bootstrap-servers: localhost:9092
+
+    # Message producer configurations
+    producer:
+      # Simple string for the key
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # Json serializer (uses Jackson under the hood) As the value
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+      # Producer waits for full acknowledgement (sounds slow but waits for replica confirms)
+      acks: all
+      # Retry sending 3 times max
+      retries: 3
+      # Artificial delay in ms, allows batching easier in higher through put scenarios
+      linger-ms: 5
+
+
+      properties:
+        # This big word ensures retries don't duplicate messages
+        enable.idempotence: true
+        # Prevents reordering with idempotence allegedly (not sure that makes sense)
+        max.in.flight.requests.per.connection: 5
+
+        # Stops default spring special headers preventing locking to spring consumers (plain JSON)
+        spring.json.add.type.headers: false
+        # Converts Instant/LocalDateTime to ISO-8601 rather than numeric epoch timestamps
+        spring.json.write.dates.as-timestamps: false
+
+
+    properties:
+      #Shows up in broker logs making the client service (producer/consumer) clearer
+      client.id: ${spring.application.name}
+
+app:
+  # Lets us inject app.topic without hardcoring
+  topic: demo-topic

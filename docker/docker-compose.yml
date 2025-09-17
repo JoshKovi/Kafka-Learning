@@ -1,0 +1,41 @@
+version: "3.8" #Targets the docker compose version 3.8
+# Containers and what to put in them (Here we want a zookeeper and a kafka container.
+services:
+  zookeeper:
+    # Names the container, exposes port 2181 on the container and maps it to localhost:2181
+    # Passes the Client Port (2181) and the Heartbeat/Timeout timer (2000ms)
+    image: confluentinc/cp-zookeeper:7.6.1 #Apache/Confluentinc zookeeper
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    # Creates a kafka image container that depends on zookeeper (waits till it starts) and sets its
+    # broker port to 9092
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    # Broker ID is a unique ID (matters for clusters)
+    # Passes zookeeper port for reaching out (resolves by name because of compose I guess)
+    # Advertised listeners are for external clients/apps, KAFKA_LISTENERS is for internal binding
+    # Apparently Replication factor is for avoiding errors with 1 broker (I don't quite unstand this yet)
+
+    #TODO: Figure out later if PLAINTEXT can be swapped to something nicer like JSON or POJOs XD
+    # Im stupid its for protocol PLAINTEXT = no encrypt/auth, SSL= Encrypted/like https
+    # SASL_PLAINTEXT Simple Authentication and Security Layer on Plain Text (This seems irresponsible)
+    # SASL_SSL SASL on SSL so auth and encrypt... Nice ahh!
+    # There is also INTERBROKER but im not sure how it functions and idc for now.
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+
